@@ -216,14 +216,18 @@ The cycle:
 2. `pac solution export --name <SolutionName>` and unzip it. The `<Version>` element lives in `solution.xml` at the root of the exported zip, and in `Other/Solution.xml` once unpacked into a repo.
 3. Edit `Workflows/<FlowName>-<GUID>.json` by hand.
 4. Bump `<Version>`.
-5. Rezip with `Compress-Archive`, zipping the folder contents and not the folder itself.
+5. Rezip the folder contents, not the folder itself, with Python's `zipfile` (the one-liner is in the `powerapps-source-workflow` skill). A `Compress-Archive` zip failed the import.
 6. `pac solution import --path <zip> --async --max-async-wait-time 8` as an update to the existing solution.
 
 The whole cycle is command line, so an agent can run it end to end without a human clicking through the maker portal. `--async` is what makes step 6 usable: without it the CLI prints nothing while it waits, which is easy to mistake for a hang. With it the import streams progress and returns in about four minutes.
 
 Proven on 2026-07-29: four live flows were rewritten this way in one pass, and a verification export afterwards showed all ten flows in the solution byte matching what had been authored. That run still imported through the portal. The command line import leg was proven separately on 2026-08-08.
 
-Two things to do after the import. Check that nothing came back deactivated, because an import can land a flow in the off state. And if any flow's Response output schema changed, remove and re-add that flow in every calling app's Power Automate pane, or the app keeps compiling against the old cached signature.
+Three things to do after the import:
+
+- Check that nothing came back deactivated, because an import can land a flow in the off state.
+- Open every calling app in Studio as its owner, Refresh each flow it calls in the Power Automate pane, and Publish. Skip this and the app's flow calls fail for everyone except the flow's owners, with no run in the history. An owner's test passes, so it proves nothing. Have a non-owner click once.
+- If any flow's inputs or Response output schema changed, remove and re-add that flow instead of refreshing it, or the app keeps compiling against the old cached signature.
 
 ## Registering a flow in the solution by hand
 
