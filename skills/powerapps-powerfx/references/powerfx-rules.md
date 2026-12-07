@@ -22,7 +22,7 @@ Patch(Deals, rec, { Status: LookUp(Choices(Deals.Status), Value = "Waiting for a
 Patch(Docs, Defaults(Docs), { Deal: { Id: varDeal.ID, Value: varDeal.Deal_Reference } })
 ```
 
-For Person columns, pass the whole Person record (`cmb_Picker.Selected` or a Person value read from another row). Never an email string.
+For Person columns, pass the whole Person record (a Classic picker's `cmb_Picker.Selected` or a Person value read from another row). Never an email string. A `ModernCombobox` that searches Office 365 Users does not hold a SharePoint record, so build one with `'@odata.type': "#Microsoft.Azure.Connectors.SharePoint.SPListExpandedUser"`, `Claims`, `DisplayName`, `Email` and empty `Department`, `JobTitle`, `Picture` (the full writer is in the `powerapps-source-workflow` skill).
 
 ### Rule 2: `Defaults(List)`, never `Blank()`, for record variables you will patch
 
@@ -143,7 +143,7 @@ Cache `Set(varUserEmailLower, Lower(User().Email))` once in OnStart and again in
 
 ### Rule 24: `Choices` on a Person column needs search text to reach the directory
 
-`Choices(Deals.Sales_Owner)` returns only the first few dozen people (about 28 on a real tenant), not the directory. `Choices(Deals.Sales_Owner, txt_S1_OwnerSearch.Text)` searches the whole directory for the typed text. So a people picker with no search text lists a sample, and a `LookUp(Choices(Deals.Sales_Owner), ...)` can only find someone inside that sample. To find a person, pass text. That search text is also what breaks in a people picker shipped from source, see the `powerapps-source-workflow` skill.
+`Choices(Deals.Sales_Owner)` returns only the first few dozen people (about 28 on a real tenant), not the directory. `Choices(Deals.Sales_Owner, txt_S1_OwnerSearch.Text)` searches the whole directory for the typed text. So a people picker with no search text lists a sample, and a `LookUp(Choices(Deals.Sales_Owner), ...)` can only find someone inside that sample. To find a person, pass text. That search text is also what breaks in a Classic people picker shipped from source. A `ModernCombobox` searching `Office365Users.SearchUserV2` avoids both problems, see the `powerapps-source-workflow` skill.
 
 ## Type system traps
 

@@ -38,6 +38,9 @@ For creating flow skeletons and importing solutions (human clicks) use
    every flow from one of the four proven shapes, do not invent a fifth.
 4. Changing a flow's inputs means every app using it must remove and re-add it in the Power
    Automate pane. Plan input changes, do not iterate them.
+5. After every import of the flow solution, refresh each app-called flow in Studio's Power
+   Automate pane and publish the app, or the calls fail for every non-owner with no run
+   record. Owners keep working, so test as a normal user (`references/flows.md`).
 
 ## Hard rules
 

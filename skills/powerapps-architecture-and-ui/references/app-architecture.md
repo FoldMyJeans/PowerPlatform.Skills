@@ -92,7 +92,8 @@ Leave these ungated:
 
 - Anything another control reads as a gate where blank means "allowed". A picker's `DefaultSelectedItems` that a Save button writes back, where a blank picker means "remove the reviewer": gated, a save while that view is hidden clears the person. A "missing items" label that a Next button checks with `IsBlank`: gated to `""`, it reports nothing missing and the button opens. To gate these safely, the reader first needs its own "the view has loaded" condition.
 - A form's `DataSource` and `Item`.
-- A people picker's `Items` and `SearchItems`. The picker search fix in the `powerapps-source-workflow` skill expects a plain `Choices()` in `Items`.
+- A Classic people picker's `Items` and `SearchItems`. The picker search fix in the `powerapps-source-workflow` skill expects a plain `Choices()` in `Items`.
+- A `ModernCombobox` people picker that may hold an unsaved pick. Hidden, it resets to its `DefaultSelectedItems` and the pick is gone before Save. Inside a view this only matters if the view can close before Save, but a frame around the picker that hides once a person is picked loses the pick every time. Fold such a frame to height 0 instead of hiding it.
 
 Before you gate a control, search the source for every reference to its outputs (`lbl_X.Text`, `cmb_X.SelectedItems`). Anything outside the view that reads one gets the neutral value whenever the view is hidden.
 

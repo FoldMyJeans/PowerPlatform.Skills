@@ -32,7 +32,7 @@ An AI assistant (or a remote developer) can write the YAML, the Power Fx, and th
 | 4 | Run App.OnStart | Tree view, App, three dots, Run OnStart. Do it after every import and every OnStart edit |
 | 5 | Check the Formulas and errors panel | Zero red before anything else. This, not a clean pack, is the correctness check |
 | 6 | Share the app with users, publish | Share adds users, publish makes the saved version live |
-| 7 | After every ship of an app with searchable people pickers, open it for edit and Publish | Step 4 of the shipping procedure. Nothing to paste. The picker search fix runs on the app this publish produces. If no publish dialog appears, publish the saved version from the app's Versions page |
+| 7 | After every ship of an app with searchable Classic people pickers, open it for edit and Publish | Step 4 of the shipping procedure. Nothing to paste. The picker search fix runs on the app this publish produces. If no publish dialog appears, publish the saved version from the app's Versions page |
 | 8 | Grab the app play URL | Apps, Details, Web link. Needed by every notification flow and deep link button. Replace any `<APP_PLAY_URL>` placeholder in button code with it, a placeholder here means dead email links |
 
 ## Per app, flow side
@@ -43,7 +43,8 @@ An AI assistant (or a remote developer) can write the YAML, the Power Fx, and th
 | 2 | Map connection references, first import only | Only when a solution lands in an environment for the first time. Every import after that is code: `pac solution import --path <zip> --async --max-async-wait-time 8` (the `powerapps-source-workflow` skill) |
 | 3 | Add each flow to the app | Studio, Power Automate pane, Add flow. A `.Run()` does not resolve without this |
 | 4 | Re-add a flow after its inputs change | Remove and re-add in the pane. Clears the "received N, expected M" signature cache |
-| 5 | Turn the flows on and test one run each | Check the run history for green |
+| 5 | Refresh the flows after every flows import | Studio, as the app owner, Power Automate pane, Refresh each app-called flow, then Publish. Without it calls fail for non-owners with no run record. Test as a normal user |
+| 6 | Turn the flows on and test one run each | Check the run history for green |
 
 ## The STUDIO_TODO.md artifact
 

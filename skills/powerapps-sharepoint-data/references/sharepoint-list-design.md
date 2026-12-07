@@ -34,7 +34,7 @@ Plus one document library with a per record folder structure (created by a flow,
 | Single line text | `record.Field` | `Field: "text"` |
 | Multiple lines | `record.Field` | `Field: "text"` |
 | Choice | `record.Field.Value` | `Field: { Value: "Approved" }` |
-| Person | `record.Field.DisplayName`, `.Email`. `Choices(List.Field, "text")` searches the directory, without the text it returns only a few dozen people | the whole record: `Field: cmb_Picker.Selected` |
+| Person | `record.Field.DisplayName`, `.Email`. `Choices(List.Field, "text")` searches the directory, without the text it returns only a few dozen people | the whole record: `Field: cmb_Picker.Selected` from a Classic picker. A modern picker needs the record built (the `powerapps-powerfx` skill, Rule 1) |
 | Lookup | `record.Field.Id`, `.Value` | `Field: { Id: 42, Value: "Title text" }` |
 | Number / Currency | `record.Field` | `Field: Value(txt_Input.Text)` |
 | Date | `record.Field` | `Field: dp_Picker.SelectedDate` or `Now()` |

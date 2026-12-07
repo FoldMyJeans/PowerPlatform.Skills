@@ -21,19 +21,20 @@ The combo's `SearchItems` property cannot live in source:
 
 The canvas authoring MCP has the same problem. Microsoft confirmed on the power-platform-skills repo that the designer sets a hidden `SearchItems` that `compile_canvas` does not trigger, and open issues there report searchable Classic combos going blank after a compile, reaching production through a managed solution.
 
-So never try to fix picker search in YAML or in Studio. Pick one of two proven ways out:
+So never try to fix picker search in YAML or in Studio. There are three ways out, and the first is the one to build:
 
-- Patch it after the ship. `scripts/fix_picker_search.py` in this skill rewrites `SearchItems` in the published msapp (Shipping from source below). One combo per picker, looks like any picker, costs a second import on every ship.
-- Do not make the combo searchable. Set `IsSearchable: =false` on the combo and put a classic text input next to it, with the combo's `Items: =Choices(Deals.Sales_Owner, txt_S1_OwnerSearch.Text)`. The text input does the search over the whole directory, the combo shows and selects the person, and it ships from source with no patch. The cost is a second box per picker, which some teams turn down for looks.
+- Use the modern combo box (`ModernCombobox`) and search the directory with `Office365Users.SearchUserV2`. It has no `SearchItems` at all, so it survives every pack, ship and MCP compile with no fix. It is proven on a production app: ten Classic pickers moved over in one pass, saving into SharePoint person columns. The shape is in `references/people-pickers.md`.
+- For an app that still has Classic pickers, patch them after the ship. `scripts/fix_picker_search.py` in this skill rewrites `SearchItems` in the published msapp (Shipping from source below). It costs a Studio publish and a second import on every ship, with search broken in between.
+- Do not make the Classic combo searchable. Set `IsSearchable: =false` and put a classic text input next to it, with the combo's `Items: =Choices(Deals.Sales_Owner, txt_S1_OwnerSearch.Text)`. It ships with no patch. The cost is a second box per picker, which teams tend to turn down for looks.
 
-Microsoft's own suggestion is the modern combo box (`ModernCombobox`), which has no `SearchItems` or `SearchFields` at all. Its docs say nothing about SharePoint person columns or directory search, and it is not proven on this stack. Test it on one picker before building around it.
+A Classic combo that only lists a few fixed rows, such as role holders from a roles list, is not searchable and is left alone by the script. It can stay Classic.
 
 Two msapp states matter for the patch:
 
 - A source packed msapp contains `packed.json` with `LoadFromYaml` true. The app loads from `Src/*.pa.yaml` and the `Controls/*.json` inside it are stale.
 - Once the app has been opened in Studio and published, a downloaded msapp has no `packed.json` and `Controls/*.json` is authoritative. That is the file the script edits.
 
-A packed app imported in a solution plays for users straight away. Nobody has to open Studio first. So from the first import until the patched import lands, every searchable people picker is broken for real users.
+A packed app imported in a solution plays for users straight away. Nobody has to open Studio first. So from the first import until the patched import lands, every searchable Classic people picker is broken for real users.
 
 ## The source tree
 
@@ -89,48 +90,9 @@ Rules that matter:
 - Not every property a control has in one family exists in another. `Classic/Button` rejects `AccessibleLabel` with `PA2108` when Studio opens the app, though pack accepts it. Copy property names from an unpacked control of the same type, not from memory.
 - Containers used are plain `GroupContainer@1.5.0` with `Variant: ManualLayout`, positioned by X and Y. No auto layout containers. Manual positioning is more YAML but it packs and behaves predictably.
 
-Common control set that packs cleanly: `GroupContainer@1.5.0`, `Label@2.5.1`, `Classic/Button@2.2.0`, `Classic/TextInput@2.3.2`, `Classic/CheckBox@2.1.0`, `Classic/DatePicker@2.6.0`, `Classic/ComboBox@2.4.0`, `Gallery@2.15.0` (Variant Vertical or Horizontal), `HtmlViewer@2.1.0`, `Timer`, `Icon`, `Rectangle`, and the attachment form stack.
+Common control set that packs cleanly: `GroupContainer@1.5.0`, `Label@2.5.1`, `Classic/Button@2.2.0`, `Classic/TextInput@2.3.2`, `Classic/CheckBox@2.1.0`, `Classic/DatePicker@2.6.0`, `Classic/ComboBox@2.4.0`, `ModernCombobox@1.1.2`, `Gallery@2.15.0` (Variant Vertical or Horizontal), `HtmlViewer@2.1.0`, `Timer`, `Icon`, `Rectangle`, and the attachment form stack.
 
-A people picker in source. No `SearchItems` line, ever:
-
-```yaml
-            - cmb_S1_SalesOwner:
-                Control: Classic/ComboBox@2.4.0
-                Properties:
-                  Items: =Choices(Deals.Sales_Owner)
-                  DisplayFields: =["DisplayName"]
-                  SearchFields: =["DisplayName"]
-                  SelectMultiple: =false
-                  DefaultSelectedItems: |-
-                    =If(IsBlank(varDeal.Sales_Owner), [], Table(varDeal.Sales_Owner))
-                  X: =24
-                  Y: =60
-                  Width: =300
-```
-
-Keep `Items` a plain `Choices(<List>.<PersonColumn>)`. The fix script derives search from it, and any other shape is left for a human. Without search text, `Choices` on a Person column returns only the first few dozen people of the directory, so the open list is a sample, not everyone (the `powerapps-powerfx` skill, Rule 24).
-
-The same picker without the patch, a non searchable combo fed by a text input:
-
-```yaml
-            - txt_S1_OwnerSearch:
-                Control: Classic/TextInput@2.3.2
-                Properties:
-                  HintText: ="Type a name"
-                  X: =24
-                  Y: =60
-            - cmb_S1_SalesOwner:
-                Control: Classic/ComboBox@2.4.0
-                Properties:
-                  Items: =Choices(Deals.Sales_Owner, txt_S1_OwnerSearch.Text)
-                  IsSearchable: =false
-                  DisplayFields: =["DisplayName"]
-                  SelectMultiple: =false
-                  X: =24
-                  Y: =100
-```
-
-The fix script skips a combo whose `IsSearchable` is false, so this picker never needs the second import. The Save button writes the person with `Sales_Owner: cmb_S1_SalesOwner.Selected`, and a picker that pre-fills from an approvals row carries the cycle filter in its `DefaultSelectedItems` LookUp (the `powerapps-powerfx` skill, Rule 8). Write one picker, then copy its YAML and change the name and the column.
+People pickers have their own page, `references/people-pickers.md`: the modern picker with its writer and the two behaviours that differ from Classic, and the Classic picker for apps that still have one.
 
 The attachment form stack (`frm_Docs_Upload` holding `dc_Docs_Attachments` holding `att_Docs_Files`) has too many generated properties to write from nothing. Copy its YAML from an unpacked app that has one, or insert a form bound to the file index list in Studio once, keep only the attachments card, and pull the app into source. From then on it is source like everything else. The upload wiring is in the `powerapps-approvals-and-flows` skill.
 
@@ -166,12 +128,13 @@ The canonical procedure. It updates the existing app in place, so the AppId, the
 
 1. The app lives alone in an app-only solution. Flows live in their own solution, so an app import never touches a flow (see Solutions below).
 2. Start from source pulled from the live app (`pac canvas download`, then `pac canvas unpack --layout SourceCode`) unless the repo is already current. Edit `Src/*.pa.yaml`, then `pac canvas pack --sources <src> --msapp build.msapp --layout SourceCode`.
-3. Close every Studio tab of the app, yours and anyone else's. Then `pac solution export --name <AppSolution> --path app.zip`. Unzip it. Replace `CanvasApps/<name>_DocumentUri.msapp` with `build.msapp`. Bump `<Version>` in `solution.xml` at the zip root. Zip the folder contents (not the folder itself) back to `app.zip` (`Compress-Archive -Path .\app\* -DestinationPath app.zip -Force`), then import:
+3. Close every Studio tab of the app, yours and anyone else's. Then `pac solution export --name <AppSolution> --path app.zip`. Unzip it. Replace `CanvasApps/<name>_DocumentUri.msapp` with `build.msapp`. Bump `<Version>` in `solution.xml` at the zip root. Zip the folder contents (not the folder itself) back to `app.zip` with Python's `zipfile`, which writes forward slash entry names. A `Compress-Archive` zip failed the import. Then import:
    ```
+   python -c "import os,sys,zipfile; d,out=sys.argv[1:]; z=zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED); [z.write(os.path.join(r,f),os.path.relpath(os.path.join(r,f),d).replace(os.sep,'/')) for r,_,fs in os.walk(d) for f in fs]; z.close()" app app.zip
    pac solution import --path app.zip --async --max-async-wait-time 15 --publish-changes --force-overwrite
    ```
    Without the version bump the import reports success and applies nothing.
-4. The app is live for users now, and searchable people pickers have no working search. Do not pause here. Open the app in Studio for edit and confirm that a control you added is in the tree view, which proves your build loaded. Then Publish. If Studio shows nothing to save, change a property and change it back (typed, not Undo) first, because a publish with no edit does not save a new copy. If the publish dialog never appears and Studio only saves, publish that saved version from the maker portal instead: the app's Versions page, the new version, Publish this version.
+4. The app is live for users now. An app with no searchable Classic pickers is done here, go to the verification checklist. Otherwise those pickers have no working search. Do not pause here. Open the app in Studio for edit and confirm that a control you added is in the tree view, which proves your build loaded. Then Publish. If Studio shows nothing to save, change a property and change it back (typed, not Undo) first, because a publish with no edit does not save a new copy. If the publish dialog never appears and Studio only saves, publish that saved version from the maker portal instead: the app's Versions page, the new version, Publish this version.
 5. Download the published app and fix it. Pass the app id, not the display name, and check the file exists, not only the exit code:
    ```
    pac canvas download --name <AppId> --file-name live.msapp --overwrite
@@ -180,8 +143,6 @@ The canonical procedure. It updates the existing app in place, so the AppId, the
    `--name` matches partial display names, so a second app whose name contains this one ("TEST - Deal Review" next to "Deal Review") fails the download with "Multiple canvas apps matching". `pac canvas list` shows the id. If the script says the msapp still loads from YAML, step 4 did not happen. Expect one change per picker, because a Studio publish resets them all. `0 change(s)` here means the publish did not contain your build, so stop and do not import. The script writes no output file in that case.
 6. Swap `fixed.msapp` into the solution exactly as in step 3, bump `<Version>` again, and import.
 7. Verify. Download again (add `--overwrite`) and run `python scripts/fix_picker_search.py live.msapp` with no output file. Expect `0 change(s), 0 manual`. Then type a name into one picker in Play mode. A player still showing the old version needs the "You're using an old version, Refresh" banner clicked.
-
-An app with no searchable people pickers (none at all, or only the two box kind) stops after step 3.
 
 What the script does, per `Classic/ComboBox` in `Controls/*.json`:
 
@@ -195,13 +156,24 @@ Notes:
 
 - An open Studio session can swallow a ship with every step reporting success. A Studio tab stayed open during an import. The import finished in under a minute instead of minutes, Studio then opened the old app, and the publish and the picker fix shipped the old app under a higher version number. The first picker fix reporting `0 change(s)` and the missing control in the tree view were the only clues. Re-importing the same build with Studio closed worked.
 - Before the first import, confirm whoever or whatever does step 4 can reach Studio and is signed in. Otherwise pickers stay broken until someone can.
-- Pickers are broken for every user from step 3 until step 6 lands, a matter of minutes if nothing stalls. On an app people are using, run steps 3 to 6 back to back in a quiet window, or use the two box picker and skip steps 4 to 6.
+- Pickers are broken for every user from step 3 until step 6 lands, a matter of minutes if nothing stalls. On an app people are using, run steps 3 to 6 back to back in a quiet window, or move the pickers to `ModernCombobox` and skip steps 4 to 6 for good.
 - A script that runs these steps must check that each download produced a fresh file, not only the exit code. The exit code alone missed a failed download, and an older `live.msapp` left in the folder then gets fixed and shipped as if it were the new one.
 - Studio edits made after a ship live only in the cloud. Run `app.ps1 pull -Force` and commit before the next source edit, or the next ship overwrites them. The pull brings no `SearchItems` into source, which is correct.
 
+## Patching the published msapp (new values only)
+
+When a change only gives properties a control already has new values (a formula, a text, a size, a colour, a timer duration), skip the pack. The published msapp is the Studio built kind, so it can be edited in place, and Classic pickers keep their search because nothing recompiles them.
+
+1. `pac canvas download --name <AppId> --file-name live.msapp`.
+2. In a copy, change each property in both places inside the msapp: the control's rule `InvariantScript` in `Controls/*.json`, which is what the app runs, and the same formula in `Src/*.pa.yaml`, which is what the next unpack reads. A script that does this must stop if a control or a property is not found, never skip it.
+3. Export the app solution and check that the msapp inside it is byte identical to `live.msapp`. If not, someone published in between, so start again from step 1.
+4. Swap, bump `<Version>`, zip and import exactly as in step 3 of Shipping from source. No Studio publish and no second import.
+
+A new control, a deleted control, or a property the control does not have yet still needs a pack or the MCP.
+
 ## Small edits in Studio
 
-A handful of formula changes can still be pasted into Studio and published (the procedure is in the `powerapps-build-playbook` skill, manual steps). Then pull the app into the repo (`app.ps1 pull -Force` on a branch) and commit before anyone edits source again. Run the fix script in report mode on the downloaded msapp while you have it. It settles whether picker search is still intact. For larger work, a restyle, a new panel, a batch of pickers, edit source and ship.
+A handful of formula changes can still be pasted into Studio and published (the procedure is in the `powerapps-build-playbook` skill, manual steps). Then pull the app into the repo (`app.ps1 pull -Force` on a branch) and commit before anyone edits source again. If the app still has Classic pickers, run the fix script in report mode on the downloaded msapp while you have it. It settles whether their search is still intact. For larger work, a restyle, a new panel, a batch of pickers, edit source and ship.
 
 ## Solutions, ownership, and test copies
 
@@ -214,38 +186,15 @@ The two solutions the ship relies on (the app alone, the flows in their own), wh
 3. Formulas and errors panel: zero red.
 4. Click through the changed feature against real SharePoint data.
 5. Type a name into a people picker. If it finds nobody, finish the ship procedure from step 4.
-6. Remove and re-add a flow in the Power Automate pane only when its inputs or outputs changed (see the `powerapps-troubleshooting` skill, "received 9, expected 7-8"). After an import that changed no flow's inputs or outputs, the flows worked without it. If one looks stale in the pane, Refresh it, then Save and Publish.
+6. After any import that touched the flows, open the app in Studio as its owner (the service account, if it owns the app and the connections), Refresh every flow the app calls in the Power Automate pane, then Publish. A refreshed flow moves to the bottom of the list, so refresh the top one each time. A flow whose inputs or outputs changed needs remove and re-add instead (the `powerapps-troubleshooting` skill, "received 9, expected 7-8"). An import of the app-only solution leaves the flows alone and should not need this.
 7. Every flow in the expected state, on or off, and connection references pointing at the right connections.
 8. Have one normal user, not the owner and not the service account, reload the app and click a button that calls a flow. Then confirm a run by that user exists in the flow's history.
 
-Step 8 exists because of one failure that hides from every owner. After a day of command-line imports, flow calls from the published app were rejected for every non-owner before a run existed, so the run history stayed clean and the buttons only showed a generic error. The owner and the service account kept working everywhere, in Studio and in the published app, so every test the builders ran passed. It surfaced days later in front of users. Removing and re-adding the flows and publishing from Studio fixed it within minutes. The cause was never found, and it has one recorded incident. So re-adding is the fix for a failed step 8, not a routine ship step. It was routine for a while and cost a quarter of an hour on every ship.
+Steps 6 and 8 exist because of a failure that hides from every owner. After a command-line import of the flows, flow calls from the published app were rejected for every non-owner before a run existed, so the run history stayed clean and the buttons only showed a generic error. The owner and the service account kept working everywhere, in Studio and in the published app, so every test the builders ran passed. It happened twice. The first time it surfaced days later in front of users. The second time the refresh had been dropped as unneeded after a test that skipped it passed, but that test ran as a flow co-owner. Refreshing the flows in the pane and publishing fixed it both times. Keeping the flows in their own solution means an app ship never re-imports them, which is the main reason for the split.
 
-## The canvas authoring MCP, the other way in
+## The canvas authoring MCP and driving Studio
 
-Microsoft's canvas authoring MCP server (the `canvas-apps` plugin in the microsoft/power-platform-skills repo, generally available since September 2026) edits a live Studio session from an agent: `sync_canvas` pulls the open app into local pa.yaml, `compile_canvas` pushes edited pa.yaml back, and `describe_control` returns the real property names and versions for a control. Its docs list no premium licence, Managed Environment or Dataverse requirement. It needs the .NET 10 SDK, an app already saved once in Studio, coauthoring turned on, and the Studio tab kept open while it works.
-
-Where it fits next to pack and ship:
-
-- It edits the app in place in Studio, so the AppId never changes and there is no solution import. Save and Publish in Studio afterwards, then pull into the repo as after any Studio edit.
-- `describe_control` replaces guessing property names and control versions from memory (the `AccessibleLabel` and modern rename traps above).
-- Classic people pickers break the same way (above), and `sync_canvas` has been reported to drop the hidden data field children that give a Classic combo its Person layout. Use the two box picker, or patch the published msapp as in the ship procedure.
-- A big rebuild, a restyle across every screen, or an app nobody can keep a Studio tab open for, still goes through pack and ship.
-
-## Driving Studio from a browser tool
-
-An agent with a browser tool can run the Studio steps of a ship by itself, once a person has signed in. An agent never types the password. These are what the tool does not tell you.
-
-- The Studio canvas and its panes sit in a cross origin frame. Accessibility trees, element search and page scripts see only the portal header around it, so work from screenshots and coordinates. Keep the browser's own desktop viewport. An emulated 1600 by 1000 viewport left Studio unresponsive. Take a new screenshot after anything that changes the layout.
-- After Publish, the confirmation dialog can arrive late or never, and Studio then only saves. Read the app's Versions page in the maker portal. If the newest version is not the published one, use Publish this version there.
-- The screen lags behind your input, and more so while flows are out of the app and formulas are in error. A menu or list can appear 10 to 20 seconds after the click, and a screenshot can show the state before it. Clicks queue up and land later. Only click a target that a screenshot already shows, and never chain a click on a search result in the same batch as the search.
-- Studio opening read only with "you already have editing control elsewhere" is your own earlier session. Override takes it back. If the banner names someone else, stop and ask.
-- In the Power Automate pane, Add flow lists every flow in the environment, other apps' flows included. Search the exact name and see the single result before you click it.
-- Row menus hold Edit, Refresh and Remove from app close together, and a list that shrinks loses its scrollbar, so the menu button moves sideways. Check the open menu before you click an item. A stray Refresh is harmless but makes the list look stuck.
-- When the pane's list is empty, a large Create new flow button sits where the search results were. Clicking it opens the flow designer. Close it, nothing is created until you pick a template.
-- In App checker, Formulas lists an Errors group above Warnings. No Errors group means zero errors. Delegation warnings on existing formulas do not count.
-- A publish toast from an earlier session can still be on screen. Read the time on it.
-
-Test against real data without changing it. A blank new record form is safe for picker search: type a name, read the list, select nothing.
+Editing the app in a live Studio session through Microsoft's canvas authoring MCP, its traps, and running the Studio steps of a ship from a browser tool are in `references/canvas-mcp-and-studio.md`.
 
 ## What belongs in git
 

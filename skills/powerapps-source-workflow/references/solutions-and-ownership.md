@@ -13,6 +13,8 @@ Even without Dataverse tables, the app and the flows live in Dataverse solutions
 
 Create the app-only solution once, right after the app's first import and before its first ship, in the maker portal: Solutions, New solution, then Add existing, App, Canvas app. An app import can then never overwrite or reactivate a flow, and a flow edit cycle never drags a large msapp through export and import. Adding the app to a solution does not change the app or its AppId.
 
+The split also limits the flow refresh. After every import of the flows, the app's link to them breaks for everyone but the owners until the flows are refreshed in Studio's Power Automate pane and the app is published (the verification checklist in `references/source-workflow.md`). With the app and flows in one solution, every app ship is a flows import and needs that refresh. An app that already shares a solution with its flows can be split later: create the app-only solution, add the app, and remove the app from the old one.
+
 The unpacked flow solution layout:
 
 ```
@@ -36,7 +38,7 @@ Deleting an unmanaged solution deletes the container, not the contents. The app 
 1. Open the solution's Objects view, select all, Remove, Delete from this environment. A solution of over a dozen flows took about two minutes.
 2. `pac solution delete --solution-name <SolutionName>`.
 
-Flows keep their GUID, the canvas app does not. `Customizations.xml` pins each flow as `<Workflow WorkflowId="{...}" Name="...">`, and import recreates the workflow record with that same id. Since a canvas app references its flows by id, the app's wiring survives a delete and reimport untouched, with no re-adding in the Power Automate pane. A canvas app gets a new app id, so its play URL changes, and every deep link built from it breaks. Grep the app source for the old id before you start, so you know how many buttons to repoint. A normal ship is an update, not a delete, and keeps the id.
+Flows keep their GUID, the canvas app does not. `Customizations.xml` pins each flow as `<Workflow WorkflowId="{...}" Name="...">`, and import recreates the workflow record with that same id. Since a canvas app references its flows by id, the app's wiring survives a delete and reimport for the owners. Non-owners still need the flow refresh that follows any flows import. A canvas app gets a new app id, so its play URL changes, and every deep link built from it breaks. Grep the app source for the old id before you start, so you know how many buttons to repoint. A normal ship is an update, not a delete, and keeps the id.
 
 Connection references belong to whoever created them, and an import that touches one it does not own fails with a `WriteAccess` error naming a connection reference record. This is what stops a second account importing a solution built by the first. Delete the orphaned references first, or have the new owner import a solution whose references it can create fresh. Where a reference is shared with another app, leave it alone and give this solution its own instead.
 
