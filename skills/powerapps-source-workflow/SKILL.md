@@ -97,10 +97,11 @@ published msapp after every source ship.
   verification checklist.
 - `references/people-pickers.md`: the `ModernCombobox` picker searching Office 365 Users,
   its SharePoint person writer, its traps (typed Items, SelectMultiple, hidden resets the
-  pick), and the Classic picker in source.
+  pick), a fixed list picker from a roles list, and the Classic picker in source.
 - `references/canvas-mcp-and-studio.md`: where the canvas authoring MCP fits, its traps
-  (coauthoring, compile results, stale bindings after a control swap), and driving Studio from
-  a browser tool.
+  (coauthoring, compile results, stale bindings after a control swap and after later
+  compiles, changes that vanish), moving dropdowns, checkboxes and date pickers to modern
+  controls, and driving Studio from a browser tool.
 - `references/solutions-and-ownership.md`: the app-only and flow solutions, what survives a
   delete and reimport, deleting a solution for real, moving ownership to a service account,
   and generating a test copy of the app and flows.

@@ -65,6 +65,23 @@ Two behaviours differ from the Classic combo:
 - A `ModernCombobox` inside a hidden container resets to its `DefaultSelectedItems`. A frame that hid the picker once a person was picked lost the new pick before Save, and Save would have written an empty person. Keep the container visible and fold it to `Height: =0` instead of setting `Visible` to false.
 - Reading the picker's `DisplayMode` from another control was unreliable. A link gated on `cmb_X.DisplayMode = DisplayMode.Edit` never showed. Copy the picker's own `DisplayMode` formula into that control instead.
 
+## A fixed list picker
+
+A picker that offers only the people in a roles list (the Finance users, say) needs no search at all, so it moves to `ModernCombobox` with the same `Items` it had as a Classic combo:
+
+```yaml
+            - cmb_S1_Finance:
+                Control: ModernCombobox@1.1.2
+                Properties:
+                  Items: =ForAll(Filter(Role_Config, Role_Name.Value = "Finance"), Assigned_To)
+                  ItemDisplayText: =ThisItem.DisplayName
+                  IsSearchable: =false
+                  SelectMultiple: =false
+                  DefaultSelectedItems: =If(IsBlank(varFinancePick.Email), [], Table(varFinancePick))
+```
+
+`Items` already returns SharePoint person records, so `.Selected` can still be patched straight into a Person column and the writers do not change. Keep `AccessibleLabel`, `DisplayMode`, `OnChange`, the position and the size from the Classic control, drop the Classic styling properties, and set `ItemDisplayText`, which the Classic combo took from `DisplayFields`. The rebind trap in `references/canvas-mcp-and-studio.md` applies here as much as to a search picker.
+
 ## A Classic people picker
 
 For an app that still has them. No `SearchItems` line, ever:
