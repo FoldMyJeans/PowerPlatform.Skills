@@ -21,6 +21,9 @@ Traps it does not tell you about:
 - A formula containing `: ` needs a `|-` block scalar here too. Inline, the compile fails with `YamlInvalidSyntax`.
 - Swapping a control's type in a session (Classic combo to `ModernCombobox`, say) leaves every formula that names it bound to the old control, the control's own properties included. Pickers searched nothing and a card kept showing its empty state after a pick. A formula rebinds only when its text changes, and putting the old text back afterwards keeps the new binding. So wrap each of those formulas in `If(true, ...)`, compile, restore the original text, and compile again. With dozens of formulas, script the wrap and the restore over the synced pa.yaml. The fix does not hold through later compiles. A compile of an unrelated change brought the stale bindings back, and a picker card showed its empty dropdown again. After any compile on an app that had a swap, run the wrap and the restore again over every swapped control, not only the ones you just touched.
 - A compiled change can vanish from the session. After a preview reload, a styling change that had compiled with zero errors was gone. Before you publish, run `sync_canvas` into a new empty folder and check the change is in that copy. Never sync into a folder that already has files, the result mixes old and new.
+- The sync leaves out properties that hold their default value, so a comparison with your source shows them as removed. Ignore those and look at the rest.
+- New controls can land in the wrong order on the first compile. Compile a second time, then check the layers.
+- Batch the edits, look at them in preview, and publish once. Every publish is a saved version, and on one app users had to accept the data access prompt again after it.
 - The `ModernCombobox` behaviours in `references/people-pickers.md` (hidden container resets the pick, `DisplayMode` read from elsewhere) show up here first, because the MCP is the quick way to make the swap.
 
 ## Moving other Classic controls to modern
@@ -47,6 +50,7 @@ An agent with a browser tool can run the Studio steps of a ship by itself, once 
 - Row menus hold Edit, Refresh and Remove from app close together, and a list that shrinks loses its scrollbar, so the menu button moves sideways. Check the open menu before you click an item. A stray Refresh is harmless but makes the list look stuck.
 - When the pane's list is empty, a large Create new flow button sits where the search results were. Clicking it opens the flow designer. Close it, nothing is created until you pick a template.
 - In App checker, Formulas lists an Errors group above Warnings. No Errors group means zero errors. Delegation warnings on existing formulas do not count.
+- Studio cannot add a flow that is switched off. It says "Unable to add flow" and gives no reason. Turn the flow on first.
 - A publish toast from an earlier session can still be on screen. Read the time on it.
 
 - Do not press Escape in a Studio preview. It leaves preview and can drop the state you were testing. Use the preview's own close button.

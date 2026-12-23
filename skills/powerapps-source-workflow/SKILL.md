@@ -103,7 +103,7 @@ published msapp after every source ship.
   compiles, changes that vanish), moving dropdowns, checkboxes and date pickers to modern
   controls, and driving Studio from a browser tool.
 - `references/solutions-and-ownership.md`: the app-only and flow solutions, what survives a
-  delete and reimport, deleting a solution for real, moving ownership to a service account,
+  delete and reimport, deleting a solution for real, retiring old flows, moving ownership to a service account,
   and generating a test copy of the app and flows.
 - `references/environment-setup.md`: tools, pac auth, Windows gotchas, the pac commands
   that matter, repo layout, gitignore, the pull request workflow, and git discipline.

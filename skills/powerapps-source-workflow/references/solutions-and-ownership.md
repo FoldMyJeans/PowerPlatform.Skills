@@ -44,6 +44,18 @@ Connection references belong to whoever created them, and an import that touches
 
 Import activates flows. A flow exported in a draft state comes back on, so a change you meant to stage lands live. Check the state of every flow after an import and turn back off anything that was meant to stay off. An import can also print "The original workflow definition has been deactivated and replaced". On the build that printed it, every flow was still on afterwards, so read it as a note and check the states anyway.
 
+## Retiring old flows
+
+A rebuilt app leaves the old app's flows behind, switched off and still attached. To remove them:
+
+1. List every flow with its state, and search the app source and the other flows for each name and id. Off does not mean unused. A flow can be parked on purpose, so ask.
+2. Check that the definition is in git. A delete takes the run history with it and cannot be undone.
+3. In Studio, Remove from app for each one, save and publish. Never remove a flow the app still calls.
+4. Delete the flow in Power Automate, wait for the dialog to close before leaving the page, and confirm with a fresh list.
+5. Take the flow's two files out of `Workflows/` and its `RootComponent` line out of `Solution.xml`. An old solution export brings the flow back if someone imports it.
+
+"Unable to delete flow with declared dependencies" for a flow the app no longer uses means the app's Dataverse record still lists an old connection to it, even though Studio and the msapp show nothing. The `canvasapps` row's `cdsdependencies` column shows which flows it lists. Publishing did not clear it. This did: turn the flow on, add it to the app in Studio, save, remove it, save, publish, then delete.
+
 ## Ownership: put the app under a service account
 
 An app owned by a person is a dependency on that person. When they change roles the flows stop, the emails stop, and nobody else can edit it. The pattern that holds: a service account owns the app and the flows, a security group of the developers is co-owner on both, and the connection references point at the service account's connections. Every embedded connection and every automated flow then acts and mails as the service rather than a person. An app called flow whose connection is set to `invoker` still acts as whoever clicked, whoever owns it (the `powerapps-approvals-and-flows` skill).

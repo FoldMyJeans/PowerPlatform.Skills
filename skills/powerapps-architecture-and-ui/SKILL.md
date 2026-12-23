@@ -9,7 +9,8 @@ description: >-
   names controls and variables, builds a stepper, gate, dashboard, or gallery, or the app is
   slow because hidden views keep querying. Trigger on "add a screen", "add a panel", "app
   structure", "OnStart", "stepper", "dashboard in the app", "gallery", "navigation in the
-  app", "the app is slow", "hidden container still loads", "auto refresh timer". Assumes SharePoint backed canvas apps on standard
+  app", "the app is slow", "hidden container still loads", "auto refresh timer", "phone layout", "text is cut off",
+  "button colours", "visual bugs", "UI audit". Assumes SharePoint backed canvas apps on standard
   Microsoft 365 licensing, no Dataverse.
 ---
 
@@ -32,7 +33,9 @@ Use this when structuring the app or building UI. For the raw formula rules use
    sections, deep links, OnVisible sync, theme, and naming conventions.
 2. For any interactive element, start from a proven pattern in
    `references/ui-patterns.md`, do not invent one. Each pattern ships with its formulas.
-3. Deliver complete formulas labeled with control and property, and state where every new
+3. Before you style anything, and again before you call it done, use
+   `references/layout-and-visual-review.md`.
+4. Deliver complete formulas labeled with control and property, and state where every new
    variable is set.
 
 ## Hard rules
@@ -52,6 +55,9 @@ Use this when structuring the app or building UI. For the raw formula rules use
 - `references/app-architecture.md`: why one screen, the container tree, view state, gating
   hidden views and refresh timers so they stop querying, App.OnStart sections, deep links, OnVisible as the data sync point, theme, naming, and on
   screen copy rules.
+- `references/layout-and-visual-review.md`: sizes and units, buttons that fit their text, one
+  job per colour, the stage bar, locked fields, layers, a phone layout, and the visual review
+  to run before calling a UI change done.
 - `references/ui-patterns.md`: the pattern library with formulas, stepper, gates, shared
   panels, concurrency safe moves, debounce and auto grey, approval gallery, dashboards,
   guided intake, friction matched confirms, and the demo data toggle.
