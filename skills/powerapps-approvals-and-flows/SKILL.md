@@ -52,11 +52,17 @@ For creating flow skeletons and importing solutions (human clicks) use
 - Notifications deduplicate and debounce. Follow the suppression contract shared between
   flow and app.
 
+- When a flow makes two writes that belong together, it undoes the first if the second fails,
+  and tells the person (`references/messages-and-recovery.md`).
+
 ## References in this skill
 
 - `references/approvals-and-permissions.md`: the approval engine end to end, and the two
   layer access model including checking what is really secured, per record permissions,
   the drop box flow, locking, and debugging permissions.
+- `references/messages-and-recovery.md`: what a notification says, where its link lands,
+  optional approval in Teams, undoing a half finished action, and testing without mailing
+  real people.
 - `references/flows.md`: trigger and action anatomy, the four proven flow shapes, the
   skeleton first method, editing live flows, solution registration, repairing data over
   REST, app wiring, and the activation and runtime traps.

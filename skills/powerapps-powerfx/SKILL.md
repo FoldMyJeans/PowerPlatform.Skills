@@ -46,6 +46,7 @@ and column design use `powerapps-sharepoint-data`. For flow definitions use
 - Cycle scoped queries always filter on the current cycle (Rule 8).
 - Wrap multi patch saves and flow calls in IfError, same type on both sides (Rules 7, 20, 25).
 - After a flow writes a row, `Refresh` the list before reading the row back (Rule 27).
+- Later in the action that reloaded data, read the collection, not a named formula (Rule 28).
 
 ## References in this skill
 

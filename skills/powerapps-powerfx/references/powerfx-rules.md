@@ -145,6 +145,28 @@ Cache `Set(varUserEmailLower, Lower(User().Email))` once in OnStart and again in
 
 `Choices(Deals.Sales_Owner)` returns only the first few dozen people (about 28 on a real tenant), not the directory. `Choices(Deals.Sales_Owner, txt_S1_OwnerSearch.Text)` searches the whole directory for the typed text. So a people picker with no search text lists a sample, and a `LookUp(Choices(Deals.Sales_Owner), ...)` can only find someone inside that sample. To find a person, pass text. That search text is also what breaks in a Classic people picker shipped from source. A `ModernCombobox` searching `Office365Users.SearchUserV2` avoids both problems, see the `powerapps-source-workflow` skill.
 
+### Rule 28: Inside one action, read the collection, not the named formula
+
+A named formula in `App.Formulas` that is built from a collection or a variable can still hold the old rows for the rest of the action that reloaded them.
+
+```
+// App.Formulas
+dealApprovals = Filter(colApprovals, Deal.Id = varDeal.ID);
+
+// WRONG: after the reload, the message still names the person who just approved
+ClearCollect(colApprovals, Approvals);
+Notify("Still waiting on " &
+    Concat(Filter(dealApprovals, Decision.Value = "Pending"), Assigned_To.DisplayName, ", "))
+
+// RIGHT: read the collection you just filled
+ClearCollect(colApprovals, Approvals);
+Notify("Still waiting on " &
+    Concat(Filter(colApprovals, Deal.Id = varDeal.ID && Decision.Value = "Pending"),
+        Assigned_To.DisplayName, ", "))
+```
+
+The page itself is correct a moment later, so only the message or the next step in the same action is wrong. Test every "still waiting on" message by doing the action.
+
 ## Type system traps
 
 ### Rule 11: An untyped `Table()` default poisons the whole expression

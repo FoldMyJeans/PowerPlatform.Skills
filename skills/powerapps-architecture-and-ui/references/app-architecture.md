@@ -108,6 +108,42 @@ OnTimerEnd: =If(con_Docs.Visible, Refresh(Deal_Files))
 
 Any button that leads into such a view and needs fresh rows refreshes the list itself, because the timer no longer does it in the background.
 
+### Load the lists together at launch
+
+Lists read one after another add up. Reads that do not need each other's result go in one `Concurrent`. On one app the last list was requested 1.41 seconds after launch, and about 0.1 seconds after the change:
+
+```
+Concurrent(
+    ClearCollect(colRoles, Role_Config),
+    ClearCollect(colDeals, Deals),
+    ClearCollect(colApprovals, Approvals)
+)
+```
+
+A collection stops at the app's data row limit (500 by default, 2,000 at most), so this is for lists that stay well under it. Open a record from the row already in memory, then read it again in the background, and the page appears at once. Do not reload every list after a small save. Read back the one row that changed.
+
+### Notice changes made by someone else
+
+An open page goes stale when another person, or a decision in Teams, moves the record. One row read every 30 seconds is enough:
+
+```
+// tmr_Watch: AutoStart true, Repeat true, Duration 30000
+OnTimerEnd: =If(!IsBlank(varDeal) && !varBusy,
+    Refresh(Deals);
+    With({ live: LookUp(Deals, ID = varDeal.ID), old: varDeal },
+        If(!IsBlank(live) && live.Modified <> old.Modified,
+            Set(varDeal, live);
+            If(live.Current_Step <> old.Current_Step,
+                Notify("Someone else moved this deal. The page now shows the latest.",
+                       NotificationType.Information)))))
+```
+
+`varBusy` is true while a save runs, so the timer never swaps the record in the middle of one. The `Refresh` re-runs every formula bound to that list, so gate those first.
+
+## When one screen becomes several
+
+A very large app can be split, for example steps 1 to 3 on one screen and 4 to 6 on another. Three things then need care. The header, stage bar and side column must sit at the same position on both, or the page jumps. `Navigate` is refused in `OnVisible`, so a one shot timer sends a record to the screen that owns its step. Every timer checks `App.ActiveScreen`, or it keeps running for a page nobody is on.
+
 ## App.OnStart: the numbered sections
 
 Structure OnStart as commented, numbered sections. This is the proven order:
@@ -171,7 +207,7 @@ If(
 );
 ```
 
-The `view` parameter refinement: the email can force which step view the recipient lands on, as a local only overlay that patches `varDeal` in memory (never SharePoint), so an approver clicking an approval email lands on the approval panel even if the live step has moved. Locked records skip everything and land on Home.
+The `view` parameter refinement: each email carries the step it is about, so an old email opens that step even after the record has moved on. Set the viewed step, `Set(varViewStep, Value(Param("view")))`, and only when that step has been reached. `varDeal` stays as SharePoint has it, because the move buttons compare its step with the live one. The page then says which step is being viewed and where the record really is. Locked records skip everything and land on Home.
 
 The app play URL that emails point at comes from the maker portal (Apps, Details, Web link). It is environment specific, and it carries the environment id (`/play/e/<environmentId>/a/<appId>`). Keep it whole: from May 2026 the Power Apps mobile app opens a canvas deep link only if it includes the environment id. Buttons that pass it to flows must carry the real URL, a placeholder here is the classic dead email link bug.
 

@@ -29,6 +29,11 @@ behaves wrongly and the Formulas panel is clean and the flow run history is gree
 | The app packs fine and then misbehaves or will not load | Pack does not validate property names, YAML syntax, or Power Fx. A clean pack is not a clean app | `powerapps-source-workflow` |
 | The app is slow to launch, or keeps sending requests while the user does nothing | Formulas on hidden views still query SharePoint, a repeating timer refreshes a list every tick and re-runs every formula reading it, or a gallery runs a `LookUp` per row. Count the requests first, see Measuring requests with Live monitor below | `powerapps-architecture-and-ui`, `powerapps-sharepoint-data` |
 | A rename in SharePoint breaks nothing, then breaks everything later | Display name renames do not change internal names, and formulas bind to internal names | `powerapps-sharepoint-data` |
+| A message sent right after a save still names the person who just acted | A named formula kept the old rows for the rest of that action | `powerapps-powerfx` Rule 28 |
+| An approval is saved and the record never moves, or a file moves and its row still points at the old folder | The flow's second write failed after the first one saved, and nothing undid it | `powerapps-approvals-and-flows` |
+| The page header jumps when moving between steps | The steps are on two screens whose headers have different positions | `powerapps-architecture-and-ui` |
+| Every font and button looks too big on a wide screen | Scale to fit is on, so the whole app is zoomed | `powerapps-architecture-and-ui` |
+| Menu items do nothing when clicked | A transparent click catcher sits after the menu in the YAML, so it is on top | `powerapps-architecture-and-ui` |
 
 ## Build and toolchain
 
@@ -132,6 +137,8 @@ A load error (PA1001, PA2108, PA1011) comes first. Nothing else can be checked o
 | A flow is live that was meant to stay off | Solution import activates flows regardless of their exported state | Check every flow's state after an import, not just the ones you changed | `powerapps-source-workflow` |
 | Import prints "The original workflow definition has been deactivated and replaced" | A note from the import about the replaced definition. The flows were still on afterwards | Check every flow's state anyway | `powerapps-source-workflow` |
 | Studio Publish only saves, no publish dialog appears (often when driven from a browser tool) | The dialog can arrive late or not at all | Maker portal, the app, Versions, the newest version, Publish this version | `powerapps-source-workflow` |
+| "Unable to delete flow with declared dependencies", and the app no longer uses the flow | The app's Dataverse record still lists an old connection to it | Turn the flow on, add it to the app in Studio, save, remove it, save, publish, then delete the flow | `powerapps-source-workflow` |
+| "Unable to add flow" in Studio, with no reason given | The flow is switched off | Turn it on in Power Automate, then add it | `powerapps-source-workflow` |
 | Studio Publish does nothing, no new version on the Versions page | The app has no unsaved change | Change a property and change it back, typed, not Undo. Then Publish | `powerapps-source-workflow` |
 | Studio stops responding when driven from a browser tool | An emulated viewport (1600 by 1000 here) | Use the browser's own desktop viewport | `powerapps-source-workflow` |
 
